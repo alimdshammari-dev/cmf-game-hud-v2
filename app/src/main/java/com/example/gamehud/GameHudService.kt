@@ -459,12 +459,74 @@ class GameHudService : Service() {
         windowManager.addView(pickerLayer, params)
     }
 
-    private fun setupMediaProjection(resultCode: Int, data: Intent) {
+        private fun setupMediaProjection(resultCode: Int, data: Intent) {
         releaseProjection()
-        val mgr = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        mediaProjection = mgr.getMediaProjection(resultCode, data)
-        recreateVirtualDisplay()
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(
+                    NOTIFICATION_ID,
+                    buildNotification(),
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+                )
+            }
+            val mgr = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+            mediaProjection = mgr.getMediaProjection(resultCode, data)?.apply {
+                registerCallback(object : MediaProjection.Callback() {
+                    override fun onStop() {
+                        mainHandler.post { releaseProjection() }
+                    }
+                }, mainHandler)
+            }
+            recreateVirtualDisplay()
+        } catch (e: Exception) {
+            Toast.makeText(this, "تعذر تشغيل التقاط الشاشة: ${e.message}", Toast.LENGTH_SHORT).show()
+            releaseProjection()
+        }
     }
+
+    @SuppressLint("WrongConstant")
+    private fun recreateVirtualDisplay() {
+        val projection = mediaProjection ?: return
+        try {
+            virtualDisplay?.release()
+            imageReader?.close()
+            val (width, height) = getScreenBounds()
+            if (width <= 0 || height <= 0) return
+
+            imageReader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2).apply {
+                setOnImageAvailableListener({ reader ->
+                    val image = try { reader.acquireLatestImage() } catch (_: Exception) { null } ?: return@setOnImageAvailableListener
+                    try {
+                        if (trackerEnabled && isServiceRunning) {
+                            val plane = image.planes[0]
+                            val matched = colorTracker.detectTargetColor(
+                                plane.buffer, width, height, plane.pixelStride, plane.rowStride,
+                                (width / 2) + reticleOffsetX, (height / 2) + reticleOffsetY,
+                                trackerRadiusPx, savedColors[selectedSlot], trackerSensitivity
+                            )
+                            if (matched && !lastTrackedMatch && hapticEnabled) {
+                                val now = System.currentTimeMillis()
+                                if (now - lastHapticTimeMs > 180L) {
+                                    lastHapticTimeMs = now
+                                    mainHandler.post { triggerLightHaptic() }
+                                }
+                            }
+                            lastTrackedMatch = matched
+                        }
+                    } catch (_: Exception) {
+                    } finally {
+                        image.close()
+                    }
+                }, mainHandler)
+            }
+            virtualDisplay = projection.createVirtualDisplay(
+                "CMF_HUD_Capture", width, height, resources.displayMetrics.densityDpi,
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, imageReader?.surface, null, mainHandler
+            )
+        } catch (_: Exception) {
+        }
+    }
+
 
     @SuppressLint("WrongConstant")
     private fun recreateVirtualDisplay() {
