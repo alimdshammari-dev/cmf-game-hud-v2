@@ -78,5 +78,59 @@
             android:textSize="12sp" />
 
         <TextView
-            android:id
-          
+            android:id="@+id/btnReticleShape"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:padding="2dp"
+            android:text="⬜"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/btnCalibrate"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:padding="2dp"
+            android:text="⊕"
+            android:textColor="#00E5FF"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btnHaptic"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:padding="2dp"
+            android:text="📳"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/btnCloseHud"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="5dp"
+            android:paddingStart="3dp"
+            android:paddingEnd="2dp"
+            android:text="✕"
+            android:textColor="#FF5252"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/hudGhostContainer"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:visibility="gone">
+
+        <View
+            android:id="@+id/hudGhostDot"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:layout_gravity="center" />
+    </FrameLayout>
+
+</FrameLayout>
