@@ -528,35 +528,7 @@ class GameHudService : Service() {
     }
 
 
-    @SuppressLint("WrongConstant")
-    private fun recreateVirtualDisplay() {
-        virtualDisplay?.release(); imageReader?.close()
-        val (width, height) = getScreenBounds()
-        imageReader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2).apply {
-            setOnImageAvailableListener({ reader ->
-                val image = reader.acquireLatestImage() ?: return@setOnImageAvailableListener
-                try {
-                    if (trackerEnabled && isServiceRunning) {
-                        val plane = image.planes[0]
-                        val matched = colorTracker.detectTargetColor(
-                            plane.buffer, width, height, plane.pixelStride, plane.rowStride,
-                            (width / 2) + reticleOffsetX, (height / 2) + reticleOffsetY,
-                            trackerRadiusPx, savedColors[selectedSlot], trackerSensitivity
-                        )
-                        if (matched && !lastTrackedMatch && hapticEnabled) {
-                            val now = System.currentTimeMillis()
-                            if (now - lastHapticTimeMs > 180L) { lastHapticTimeMs = now; mainHandler.post { triggerLightHaptic() } }
-                        }
-                        lastTrackedMatch = matched
-                    }
-                } catch (_: Exception) {} finally { image.close() }
-            }, mainHandler)
-        }
-        virtualDisplay = mediaProjection?.createVirtualDisplay(
-            "CMF_HUD_Capture", width, height, resources.displayMetrics.densityDpi,
-            DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, imageReader?.surface, null, mainHandler
-        )
-    }
+        
 
     private fun sampleScreenPixel(x: Int, y: Int): Int? {
         val image = imageReader?.acquireLatestImage() ?: return null
